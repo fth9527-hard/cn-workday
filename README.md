@@ -1,0 +1,79 @@
+# cn-workday：中国法定节假日与调休工作日库（MoonBit）
+
+用 MoonBit 回答一个每个中国开发者都绕不开的问题：**这一天到底上不上班？**
+
+中国大陆的放假安排没有固定公式——春节连休 9 天要靠两个周末调休补班，
+端午、中秋落在周三时只放 1 天。排班、考勤、结算日、交付期限等系统
+每年都要重新硬编码一遍。本库把国务院办公厅公布的安排做成一个
+零依赖、纯函数、可测试的 MoonBit 包。
+
+## 数据覆盖
+
+- **2026 年**：国务院办公厅《关于 2026 年部分节假日安排的通知》
+  （国办发明电〔2025〕7号，2025-11-04）
+- **2027 年**：国务院办公厅《关于 2027 年部分节假日安排的通知》
+  （国办发明电〔2026〕10号，2026-11-05）
+
+未覆盖年份的查询返回 `None`，**不用周末规则猜测**——调休安排猜错
+比不知道更糟。每年新通知发布后，新增一年的数据表即可扩展。
+
+> 仅适用于中国大陆。香港、澳门、台湾执行各自的公众假期表。
+
+## 快速开始
+
+```bash
+moon run cmd/main   # 可运行示例
+moon test           # 运行测试
+```
+
+```moonbit
+let day = @cn_workday.parse_date("2027-02-14") // 周日，但调休上班
+match day {
+  Some(d) => {
+    println(@cn_workday.classify(d))    // Some(MakeupWorkday)
+    println(@cn_workday.is_workday(d))  // Some(true)
+    println(@cn_workday.holiday_name(d)) // None
+  }
+  None => ()
+}
+
+// 春节前最后一个工作日的下一个工作日（跳过 2/5–2/13 放假区间）：
+match @cn_workday.parse_date("2027-02-04") {
+  Some(d) => println(@cn_workday.next_workday(d)) // Some(2027-02-14)
+  None => ()
+}
+```
+
+## API
+
+| 函数 | 说明 |
+|---|---|
+| `parse_date(String) -> Date?` | 解析 `"2027-02-14"`，严格校验 |
+| `format_date(Date) -> String` | 格式化为 `"2027-02-14"` |
+| `classify(Date) -> DayKind?` | `Workday` / `Weekend` / `Holiday(节日名)` / `MakeupWorkday` |
+| `is_workday(Date) -> Bool?` | 是否工作日（含调休上班日） |
+| `is_holiday(Date) -> Bool?` | 是否在放假区间内 |
+| `holiday_name(Date) -> String?` | 节日名，如 `"春节"` |
+| `next_workday(Date) -> Date?` | 严格晚于该日的下一个工作日 |
+| `add_workdays(Date, Int) -> Date?` | 跳过 n 个工作日（可为负） |
+| `count_workdays(Date, Date) -> Int?` | 闭区间内工作日数 |
+| `holidays_in_year(Int)` | 某年全部放假区间 |
+| `makeup_workdays_in_year(Int)` | 某年全部调休上班日 |
+| `supported_years() -> Array[Int]` | 已覆盖年份：`[2026, 2027]` |
+| `weekday(Date) -> Int` | 0=周日 … 6=周六 |
+| `add_days` / `diff_days` | 日期加减与差值 |
+
+所有涉及节假日数据的函数，在年份未覆盖时返回 `None`。
+
+## 设计取舍
+
+- **零依赖、纯函数**：不读时钟、不访问网络、不依赖操作系统时区，
+  wasm / wasm-gc / js / native 后端行为一致。
+- **数据即代码**：放假区间与调休日以字面表写在源码中并注明通知出处，
+  审查者可逐条对照官方文件核对。
+- **诚实边界**：只做“通知已公布年份”的确定性查询，不预测未来安排，
+  不构成法律或人事建议；临时调整以官方最新通知为准。
+
+## 许可证
+
+MIT。节假日数据来自国务院办公厅公开通知。
