@@ -1,0 +1,5 @@
+import {
+  "fth9527-hard/cn-workday" @cn_workday,
+}
+
+pkgtype(kind: "executable")
