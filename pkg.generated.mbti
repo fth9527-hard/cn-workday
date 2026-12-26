@@ -1,0 +1,60 @@
+// Generated file, DON'T EDIT IT
+package "fth9527-hard/cn-workday"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn add_days(Date, Int32) -> Date
+
+pub fn add_workdays(Date, Int32) -> Date?
+
+pub fn classify(Date) -> DayKind?
+
+pub fn count_workdays(Date, Date) -> Int32?
+
+pub fn diff_days(Date, Date) -> Int32
+
+pub fn format_date(Date) -> String
+
+pub fn holiday_name(Date) -> String?
+
+pub fn holidays_in_year(Int32) -> Array[(String, Date, Date)]?
+
+pub fn is_holiday(Date) -> Bool?
+
+pub fn is_workday(Date) -> Bool?
+
+pub fn makeup_workdays_in_year(Int32) -> Array[Date]?
+
+pub fn next_workday(Date) -> Date?
+
+pub fn parse_date(String) -> Date?
+
+pub fn supported_years() -> Array[Int32]
+
+pub fn weekday(Date) -> Int32
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Date {
+  year : Int32
+  month : Int32
+  day : Int32
+}
+pub fn Date::new(Int32, Int32, Int32) -> Self?
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DayKind {
+  Workday
+  Weekend
+  Holiday(String)
+  MakeupWorkday
+}
+
+// Type aliases
+
+// Traits
