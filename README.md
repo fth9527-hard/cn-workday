@@ -22,8 +22,18 @@
 ## 快速开始
 
 ```bash
-moon run cmd/main   # 可运行示例
-moon test           # 运行测试
+moon run cmd/main                    # 可运行示例（2027 年春节前后演示）
+moon run cmd/main -- 2027-02-14      # 命令行查询某日分类与是否工作日
+moon run cmd/main -- --help          # 查看查询用法
+moon test                            # 运行测试
+```
+
+命令行查询可一次传多个日期（空格分隔），输出示例：
+
+```text
+$ moon run cmd/main -- 2027-02-14 2027-02-05
+2027-02-14（周日）：调休上班日，是否工作日：是
+2027-02-05（周五）：放假（春节），是否工作日：否
 ```
 
 ```moonbit

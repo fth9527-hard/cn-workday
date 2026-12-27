@@ -1,5 +1,6 @@
 import {
   "fth9527-hard/cn-workday" @cn_workday,
+  "moonbitlang/core/env",
 }
 
 pkgtype(kind: "executable")
