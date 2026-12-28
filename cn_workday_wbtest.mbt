@@ -99,3 +99,92 @@ test "year tables" {
     None => assert_true(false)
   }
 }
+
+///|
+test "boundary: single-day holidays (2027 Dragon Boat / Mid-Autumn)" {
+  // 2027 端午 6/9（周三）、中秋 9/15（周三）均为单日假，前后均为工作日
+  assert_eq(classify(d(2027, 6, 8)), Some(Workday))
+  assert_eq(classify(d(2027, 6, 9)), Some(Holiday("端午节")))
+  assert_eq(classify(d(2027, 6, 10)), Some(Workday))
+  assert_eq(next_workday(d(2027, 6, 8)), Some(d(2027, 6, 10)))
+  assert_eq(add_workdays(d(2027, 6, 10), -1), Some(d(2027, 6, 8)))
+  assert_eq(count_workdays(d(2027, 6, 8), d(2027, 6, 10)), Some(2))
+  assert_eq(count_workdays(d(2027, 6, 9), d(2027, 6, 9)), Some(0))
+  assert_eq(classify(d(2027, 9, 14)), Some(Workday))
+  assert_eq(classify(d(2027, 9, 15)), Some(Holiday("中秋节")))
+  assert_eq(classify(d(2027, 9, 16)), Some(Workday))
+  assert_eq(next_workday(d(2027, 9, 14)), Some(d(2027, 9, 16)))
+  assert_eq(count_workdays(d(2027, 9, 14), d(2027, 9, 16)), Some(2))
+}
+
+///|
+test "boundary: year-end crossing and supported-range edges" {
+  // 2026-12-31（周四）上班，2027 元旦 1/1–1/3 放假，1/4（周一）上班
+  assert_eq(classify(d(2026, 12, 31)), Some(Workday))
+  assert_eq(add_workdays(d(2026, 12, 31), 1), Some(d(2027, 1, 4)))
+  assert_eq(add_workdays(d(2027, 1, 4), -1), Some(d(2026, 12, 31)))
+  assert_eq(count_workdays(d(2026, 12, 31), d(2027, 1, 4)), Some(2))
+  // 覆盖范围末端：2027-12-31（周五）是最后一个可判定工作日
+  assert_eq(next_workday(d(2027, 12, 30)), Some(d(2027, 12, 31)))
+  assert_true(add_workdays(d(2027, 12, 31), 1) is None)
+  assert_true(count_workdays(d(2027, 12, 31), d(2028, 1, 3)) is None)
+  // 覆盖范围始端：2026-01-04 调休上班，再往前跨入 2025 返回 None
+  assert_eq(add_workdays(d(2026, 1, 5), -1), Some(d(2026, 1, 4)))
+  assert_true(add_workdays(d(2026, 1, 5), -2) is None)
+  assert_true(count_workdays(d(2025, 12, 31), d(2026, 1, 4)) is None)
+}
+
+///|
+test "boundary: makeup days and holidays overlapping weekends" {
+  // 全部调休上班日都落在周六/周日，但分类为 MakeupWorkday 而非 Weekend
+  for year in [2026, 2027] {
+    match makeup_workdays_in_year(year) {
+      Some(ms) =>
+        for m in ms {
+          let w = weekday(m)
+          assert_true(w == 0 || w == 6)
+          assert_eq(classify(m), Some(MakeupWorkday))
+          assert_eq(is_workday(m), Some(true))
+          assert_eq(is_holiday(m), Some(false))
+        }
+      None => fail("year should be supported")
+    }
+  }
+  // 放假区间内的周末分类为 Holiday 而非 Weekend
+  assert_eq(classify(d(2026, 1, 3)), Some(Holiday("元旦"))) // 周六
+  assert_eq(classify(d(2027, 1, 2)), Some(Holiday("元旦"))) // 周六
+  assert_eq(classify(d(2027, 1, 3)), Some(Holiday("元旦"))) // 周日
+  assert_eq(classify(d(2026, 10, 3)), Some(Holiday("国庆节"))) // 周六
+  assert_eq(classify(d(2026, 10, 4)), Some(Holiday("国庆节"))) // 周日
+  assert_eq(is_workday(d(2026, 10, 3)), Some(false))
+}
+
+///|
+test "boundary: count_workdays reversed / single-day / all-holiday" {
+  // 反向区间一律 None（含跨年反向）
+  assert_true(count_workdays(d(2027, 1, 4), d(2026, 12, 31)) is None)
+  assert_true(count_workdays(d(2027, 6, 10), d(2027, 6, 8)) is None)
+  // 单日区间：工作日 1、周末 0、放假日 0
+  assert_eq(count_workdays(d(2026, 12, 28), d(2026, 12, 28)), Some(1))
+  assert_eq(count_workdays(d(2026, 12, 26), d(2026, 12, 26)), Some(0))
+  // 整段都在放假区间内：2027 春节 2/5–2/13 共 9 天，工作日 0
+  assert_eq(count_workdays(d(2027, 2, 5), d(2027, 2, 13)), Some(0))
+  // add_workdays 为 0 时原样返回，即使当天放假
+  assert_eq(add_workdays(d(2027, 6, 9), 0), Some(d(2027, 6, 9)))
+}
+
+///|
+test "boundary: invalid dates and parse edge cases" {
+  assert_true(Date::new(2026, 2, 29) is None) // 2026 非闰年
+  assert_true(Date::new(2026, 4, 31) is None) // 4 月只有 30 天
+  assert_true(Date::new(2026, 1, 0) is None)
+  assert_true(Date::new(2026, 0, 1) is None)
+  assert_true(Date::new(0, 1, 1) is None)
+  assert_true(parse_date("") is None)
+  assert_true(parse_date("2027-02-14 ") is None) // 多余空格
+  assert_true(parse_date("2027-00-10") is None)
+  assert_true(parse_date("2027-02-30") is None)
+  // format / parse 往返一致（含单数字月日补零）
+  assert_eq(parse_date(format_date(d(2026, 1, 4))), Some(d(2026, 1, 4)))
+  assert_eq(format_date(d(2026, 12, 31)), "2026-12-31")
+}
