@@ -1,0 +1,14 @@
+# moon package / moon publish 打包时排除的文件（gitignore 风格）。
+# 注意：本文件存在时，打包只看 .moonignore，不再合并 .gitignore。
+
+# 构建与本地状态
+_build/
+target/
+.mooncakes/
+.moonagent/
+.DS_Store
+
+# 项目内部材料，不随库发布
+PLAN.md
+申报书事实清单.md
+项目申报书模板.md
