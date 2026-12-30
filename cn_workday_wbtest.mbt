@@ -188,3 +188,86 @@ test "boundary: invalid dates and parse edge cases" {
   assert_eq(parse_date(format_date(d(2026, 1, 4))), Some(d(2026, 1, 4)))
   assert_eq(format_date(d(2026, 12, 31)), "2026-12-31")
 }
+
+///|
+test "exhaustive 2026-2027: every day classifies consistently" {
+  let mut cur = d(2026, 1, 1)
+  let last = d(2027, 12, 31)
+  let mut workdays = 0
+  while diff_days(last, cur) >= 0 {
+    // 覆盖年份内每一天都必须有分类，且三个查询接口互相一致
+    match classify(cur) {
+      Some(kind) => {
+        let expect_work = kind == Workday || kind == MakeupWorkday
+        assert_eq(is_workday(cur), Some(expect_work))
+        let expect_holiday = match kind {
+          Holiday(_) => true
+          _ => false
+        }
+        assert_eq(is_holiday(cur), Some(expect_holiday))
+        assert_eq(holiday_name(cur) is Some(_), expect_holiday)
+        if expect_work {
+          workdays = workdays + 1
+        }
+      }
+      None => fail("supported day must classify: \{format_date(cur)}")
+    }
+    // parse/format 往返、星期连续性
+    assert_eq(parse_date(format_date(cur)), Some(cur))
+    assert_eq(weekday(add_days(cur, 1)), (weekday(cur) + 1) % 7)
+    cur = add_days(cur, 1)
+  }
+  // 与 count_workdays 的全区间计数一致
+  assert_eq(count_workdays(d(2026, 1, 1), last), Some(workdays))
+}
+
+///|
+test "add_workdays is invertible and lands on workdays" {
+  // 在两年内多个起点上验证：向前跳 n 个工作日再跳回，回到起点；
+  // 落点必为工作日；count 与 add 互为逆运算
+  for
+    start in [
+      d(2026, 1, 5),
+      d(2026, 2, 13),
+      d(2026, 9, 30),
+      d(2027, 2, 4),
+      d(2027, 6, 8),
+      d(2027, 10, 8),
+    ] {
+    assert_eq(is_workday(start), Some(true))
+    for n in [1, 5, 20, 60] {
+      match add_workdays(start, n) {
+        Some(target) => {
+          assert_eq(is_workday(target), Some(true))
+          assert_eq(add_workdays(target, -n), Some(start))
+          // (start, target] 内恰有 n 个工作日
+          assert_eq(count_workdays(add_days(start, 1), target), Some(n))
+        }
+        None => fail("add_workdays within coverage must succeed")
+      }
+    }
+  }
+}
+
+///|
+test "holiday and makeup tables are self-consistent" {
+  for year in supported_years() {
+    match (holidays_in_year(year), makeup_workdays_in_year(year)) {
+      (Some(ranges), Some(makeups)) => {
+        assert_eq(ranges.length(), 7)
+        for (name, start, finish) in ranges {
+          assert_true(diff_days(finish, start) >= 0)
+          assert_eq(holiday_name(start), Some(name))
+          assert_eq(holiday_name(finish), Some(name))
+        }
+        for m in makeups {
+          // 调休上班日必须落在周末，且确实是工作日
+          let w = weekday(m)
+          assert_true(w == 0 || w == 6)
+          assert_eq(classify(m), Some(MakeupWorkday))
+        }
+      }
+      _ => fail("supported year must expose its tables")
+    }
+  }
+}

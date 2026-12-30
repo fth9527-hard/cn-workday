@@ -69,15 +69,16 @@ moon run cmd/main -- 2027-02-14 2027-02-05   # 命令行日期查询
 | 检查 | 结果 |
 |---|---|
 | `moon check`（wasm / wasm-gc / js / native） | 全部通过 |
-| `moon test --target wasm` | 17/17 通过 |
-| `moon test --target wasm-gc` | 17/17 通过 |
-| `moon test --target js` | 17/17 通过 |
-| `moon test --target native` | 17/17 通过 |
+| `moon test --target wasm` | 20/20 通过 |
+| `moon test --target wasm-gc` | 20/20 通过 |
+| `moon test --target js` | 20/20 通过 |
+| `moon test --target native` | 20/20 通过 |
 
 测试覆盖：日期分类、调休上班日、跨春节与跨年推算、2027 单日假
 （端午/中秋）、年末跨界与覆盖范围首尾、调休日与放假区间和周末
 重叠、`count_workdays` 反向/单日/全放假区间、非法日期与解析
-边界、未覆盖年份返回 `None`。README 中的命令行输出与代码示例
+边界、未覆盖年份返回 `None`，以及 2026–2027 全年逐日穷举
+一致性、`add_workdays` 可逆性与放假/调休表自洽性。README 中的命令行输出与代码示例
 均已实际编译运行核对，输出与文档一致。
 
 ## 已知边界与未完成项

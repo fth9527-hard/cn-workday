@@ -31,10 +31,8 @@ test "public API: boundary cases via parse_date" {
     None => fail("parse failed")
   }
   // count_workdays 反向区间返回 None；跨年正向区间含调休/元旦边界
-  match (
-    @cn-workday.parse_date("2027-01-04"),
-    @cn-workday.parse_date("2026-12-31"),
-  ) {
+  match
+    (@cn-workday.parse_date("2027-01-04"), @cn-workday.parse_date("2026-12-31")) {
     (Some(a), Some(b)) => {
       assert_true(@cn-workday.count_workdays(a, b) is None)
       assert_eq(@cn-workday.count_workdays(b, a), Some(2))

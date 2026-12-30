@@ -2,6 +2,12 @@
 
 ## 未发布
 
+- 补强测试与工程规范：新增全覆盖穷举一致性测试（2026–2027
+  每一天分类/查询接口互洽、parse/format 往返）、`add_workdays`
+  可逆性与 `count_workdays` 互逆测试、放假/调休表自洽性测试，
+  测试增至 20 个且四后端全过；全仓 `moon fmt` 格式化，
+  `moon check --deny-warn` 无警告。已发布 mooncakes.io 0.1.0。
+
 - 新增验收说明 `docs/acceptance.md`：项目概要、功能清单、数据
   来源、验收核对步骤与 2026-12-30 实测结果（moon check 与
   moon test 在 wasm / wasm-gc / js / native 四后端均通过，
