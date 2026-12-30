@@ -2,6 +2,10 @@
 
 ## 未发布
 
+- 新增验收说明 `docs/acceptance.md`：项目概要、功能清单、数据
+  来源、验收核对步骤与 2026-12-30 实测结果（moon check 与
+  moon test 在 wasm / wasm-gc / js / native 四后端均通过，
+  测试 17/17）；README 增加文档链接一节。
 - README 增加 mooncakes.io 安装方式（`moon add` 与 `moon.pkg`
   导入声明），补全 API 表签名；修正代码示例为可实际编译运行的
   写法并核对输出，`docs/usage.md` 同步修正。新增 `.moonignore`，
