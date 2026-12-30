@@ -10,6 +10,7 @@ jobs:
       - name: Check, build and test
         run: |
           export PATH="$HOME/.moon/bin:$PATH"
-          moon check
+          moon check --deny-warn
           moon build
-          moon test
+          moon fmt --check
+          moon test --target all
